@@ -1,0 +1,33 @@
+# Déploiement sur Render (render.com) : « New » → « Blueprint » → choisir ce dépôt GitHub.
+# Le disque garde la base des clients entre deux redémarrages (option payante chez Render).
+services:
+  - type: web
+    name: shoply
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    disk:
+      name: shoply-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SHOPLY_DB
+        value: /var/data/shoply.db
+      - key: SITE_URL
+        sync: false   # l'adresse du site, par exemple https://shoply.onrender.com
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false   # le mot de passe d'application, saisi dans le tableau de bord, jamais dans le code
+      - key: MAIL_FROM
+        sync: false
