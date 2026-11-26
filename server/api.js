@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from './db.js';
 import { sendWelcomeEmail } from './mailer.js';
 import { DUMMY_HASH, hashPassword, verifyPassword } from './passwords.js';
@@ -17,7 +17,36 @@ const q = {
                              WHERE s.token_hash = ? AND s.expires_at > ?`),
   deleteSession: db.prepare('DELETE FROM sessions WHERE token_hash = ?'),
   purgeSessions: db.prepare('DELETE FROM sessions WHERE expires_at <= ?'),
+  listUsers: db.prepare('SELECT id, email, name, created_at FROM users ORDER BY id DESC LIMIT 1000'),
+  countUsers: db.prepare('SELECT COUNT(*) AS total FROM users'),
 };
+
+// --- Administration ---------------------------------------------------------
+// Accès protégé par ADMIN_PASSWORD (fichier .env ou tableau de bord de l'hébergeur),
+// indépendant des comptes clients : s'inscrire avec votre e-mail ne donne aucun droit.
+const ADMIN_COOKIE = 'shoply_admin';
+const ADMIN_HOURS = 12;
+const adminSessions = new Map(); // empreinte du jeton → date d'expiration (perdues au redémarrage, c'est voulu)
+
+function adminPassword() {
+  const value = process.env.ADMIN_PASSWORD ?? '';
+  return value.length >= 12 ? value : null; // trop court = administration désactivée
+}
+
+function isAdmin(req) {
+  const token = readCookie(req, ADMIN_COOKIE);
+  const expires = token && adminSessions.get(sha256(token));
+  if (!expires) return false;
+  if (expires < Date.now()) {
+    adminSessions.delete(sha256(token));
+    return false;
+  }
+  return true;
+}
+
+function adminCookie(req, token, maxAge) {
+  return sessionCookie(req, token, maxAge).replace(`${COOKIE}=`, `${ADMIN_COOKIE}=`);
+}
 
 // Derrière le proxy d'un hébergeur, l'adresse réelle du visiteur est dans X-Forwarded-For.
 // TRUST_PROXY=1 n'est à mettre que dans ce cas, sinon n'importe qui pourrait la falsifier.
@@ -103,6 +132,37 @@ function openSession(req, res, user) {
 }
 
 const routes = {
+  async 'POST /api/admin/login'(req, res) {
+    const expected = adminPassword();
+    if (!expected) throw new HttpError(503, 'Administration désactivée : définissez ADMIN_PASSWORD (12 caractères minimum).');
+    const body = await readJson(req);
+    const password = typeof body.password === 'string' ? body.password : '';
+    const key = `admin|${clientIp(req)}`;
+    if (tooManyAttempts(key)) throw new HttpError(429, 'Trop de tentatives. Réessayez dans 15 minutes.');
+    // Comparaison à temps constant des empreintes : la durée ne révèle rien du mot de passe.
+    const ok = timingSafeEqual(createHash('sha256').update(password).digest(), createHash('sha256').update(expected).digest());
+    if (!ok) {
+      recordFailure(key);
+      throw new HttpError(401, 'Mot de passe administrateur incorrect.');
+    }
+    failures.delete(key);
+    const token = randomBytes(32).toString('base64url');
+    adminSessions.set(sha256(token), Date.now() + ADMIN_HOURS * 3600e3);
+    send(res, 200, { ok: true }, { 'Set-Cookie': adminCookie(req, token, ADMIN_HOURS * 3600) });
+  },
+
+  async 'POST /api/admin/logout'(req, res) {
+    const token = readCookie(req, ADMIN_COOKIE);
+    if (token) adminSessions.delete(sha256(token));
+    send(res, 200, { ok: true }, { 'Set-Cookie': adminCookie(req, '', 0) });
+  },
+
+  async 'GET /api/admin/users'(req, res) {
+    if (!adminPassword()) throw new HttpError(503, 'Administration désactivée : définissez ADMIN_PASSWORD (12 caractères minimum).');
+    if (!isAdmin(req)) throw new HttpError(401, 'Connexion administrateur requise.');
+    send(res, 200, { total: q.countUsers.get().total, users: q.listUsers.all().map((u) => ({ ...u })) });
+  },
+
   async 'POST /api/auth/register'(req, res) {
     const { email, password, name } = credentials(await readJson(req), { withName: true });
     if (q.userByEmail.get(email)) throw new HttpError(409, 'Un compte existe déjà avec cette adresse.');

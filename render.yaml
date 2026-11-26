@@ -27,3 +27,5 @@ services:
         sync: false   # le mot de passe d'application, saisi dans le tableau de bord, jamais dans le code
       - key: MAIL_FROM
         sync: false
+      - key: ADMIN_PASSWORD
+        sync: false   # mot de passe de la page /admin, 12 caractères minimum
