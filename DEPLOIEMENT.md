@@ -26,6 +26,18 @@ Le fichier `.gitignore` exclut déjà la base des clients, le fichier `.env`, le
 
 ## Étape 2a — Render
 
+> Le `render.yaml` fourni utilise le **plan gratuit** (comptes effacés à chaque redémarrage).
+> Pour les conserver : remplacez `plan: free` par `plan: starter`, puis ajoutez sous `healthCheckPath` :
+>
+> ```yaml
+>     disk:
+>       name: shoply-data
+>       mountPath: /var/data
+>       sizeGB: 1
+> ```
+>
+> et la variable `SHOPLY_DB=/var/data/shoply.db`.
+
 1. Créez un compte sur render.com et reliez GitHub.
 2. **New → Blueprint** → choisissez le dépôt `shoply`. Render lit `render.yaml`.
 3. Remplissez les variables demandées : `SITE_URL`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`.

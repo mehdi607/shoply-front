@@ -1,24 +1,20 @@
 # Déploiement sur Render (render.com) : « New » → « Blueprint » → choisir ce dépôt GitHub.
-# Le disque garde la base des clients entre deux redémarrages (option payante chez Render).
+# Plan GRATUIT : pas de disque, la base des comptes clients est effacée à chaque
+# redémarrage ou mise à jour, et le site s'endort après 15 minutes sans visite.
+# Pour garder les comptes : plan « starter » + bloc « disk » (voir DEPLOIEMENT.md).
 services:
   - type: web
     name: shoply
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
-    disk:
-      name: shoply-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
       - key: TRUST_PROXY
         value: "1"
-      - key: SHOPLY_DB
-        value: /var/data/shoply.db
       - key: SITE_URL
         sync: false   # l'adresse du site, par exemple https://shoply.onrender.com
       - key: SMTP_HOST
