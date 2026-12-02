@@ -19,7 +19,7 @@ export function Rating({ reviews }) {
     <span className="rating">
       <Star size={14} aria-hidden="true" />
       <span className="sr-only">Note :</span>
-      {averageRating(reviews).toLocaleString('fr-FR', { maximumFractionDigits: 1 })}/5 ({reviews.length} avis)
+      {averageRating(reviews).toLocaleString('fr-FR', { maximumFractionDigits: 1 })}/5 ({reviews.length} avis{reviews.every((r) => r.demo) ? ' d’exemple' : ''})
     </span>
   );
 }

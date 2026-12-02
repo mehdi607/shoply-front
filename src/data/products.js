@@ -51,7 +51,49 @@ const CATALOG = [
   { id: 35, name: 'Robe Moulante Blanche', shop: 'Kicks Store', price: 4590, stock: 9, sizes: clothing, category: 'vetements', images: shots(['1667890786022-98704b9b8fcb', 'De face'], ['1667890786333-ddb32e7e0d6e', 'Portée avec une veste']), description: 'Une robe sans manches, ajustée et sobre, pour le jour comme le soir.', reviews: [] },
   { id: 36, name: 'Robe T-shirt Blanche', shop: 'Kicks Store', price: 3490, stock: 14, sizes: clothing, category: 'vetements', images: shots(['1667890786332-42c2cbd8d695', 'De face'], ['1667890786367-85853fa47a34', 'En mouvement']), description: 'Une robe ample à manches courtes, aussi simple à porter qu’un t-shirt.', reviews: [] },
   { id: 37, name: 'T-shirt Manches Longues Blanc', shop: 'Kicks Store', price: 2790, stock: 20, sizes: clothing, category: 'vetements', images: shots(['1669791777201-f297000cbd8a', 'En studio'], ['1669791777188-301b370d05f8', 'En extérieur']), description: 'Un t-shirt blanc à manches longues, à porter avec un jean.', reviews: [] },
+  { id: 38, name: 'Casque Bluetooth Confort', shop: 'SoundLab', price: 11900, stock: 10, category: 'audio', image: photo('1618366712010-f4ae9c647dcb'), description: 'Un casque sans fil enveloppant, pensé pour les longues écoutes.', reviews: [] },
+  { id: 39, name: 'Écouteurs Sport Sans Fil', shop: 'SoundLab', price: 6990, compareAt: 8490, stock: 16, category: 'audio', image: photo('1606220588913-b3aacb4d2f46'), description: 'Des écouteurs légers avec boîtier de charge, faits pour bouger.', reviews: [] },
+  { id: 40, name: 'Appareil Photo Bi-objectif Vintage', shop: 'Optic Studio', price: 18900, stock: 2, category: 'photo', image: photo('1495121553079-4c61bcce1894'), description: 'Un appareil argentique bi-objectif de collection, au charme intact.', reviews: [] },
+  { id: 41, name: 'Boucles d’Oreilles Bleu Saphir', shop: 'Atelier Temps', price: 4900, stock: 7, category: 'accessoires', image: photo('1535632066927-ab7c9ab60908'), description: 'Des boucles d’oreilles pendantes, pierres bleues serties de strass.', reviews: [] },
+  { id: 42, name: 'Chemise en Jean à Pois', shop: 'Kicks Store', price: 4490, stock: 13, sizes: clothing, category: 'vetements', image: photo('1596755094514-f87e34085b2c'), description: 'Une chemise en denim léger, semée de petits pois blancs.', reviews: [] },
+  { id: 43, name: 'Chemise Blanche Ajustée', shop: 'Kicks Store', price: 3990, stock: 22, sizes: clothing, category: 'vetements', image: photo('1598033129183-c4f50c736f10'), description: 'La chemise blanche classique, coupe ajustée, à porter avec ou sans cravate.', reviews: [] },
+  { id: 44, name: 'Jogging Rose Poudré', shop: 'Kicks Store', price: 3490, stock: 17, sizes: clothing, category: 'vetements', image: photo('1594633312681-425c7b97ccd1'), description: 'Un pantalon de jogging fluide, resserré aux chevilles.', reviews: [] },
+  { id: 45, name: 'Veste Utilitaire Kaki', shop: 'Kicks Store', price: 8990, stock: 8, sizes: clothing, category: 'vetements', image: photo('1544022613-e87ca75a784a'), description: 'Une veste ample à poches, en toile kaki, pour la mi-saison.', reviews: [] },
+  { id: 46, name: 'Derbies en Daim Vert', shop: 'Kicks Store', price: 9900, stock: 6, sizes: ['40', '41', '42', '43', '44'], category: 'vetements', image: photo('1560343090-f0409e92791a'), description: 'Des derbies en daim vert sauge, perforations façon richelieu.', reviews: [] },
+  { id: 47, name: 'Fauteuil Jaune Moutarde', shop: 'Lumina Home', price: 24900, stock: 4, category: 'maison', image: photo('1586023492125-27b2c045efd7'), description: 'Un fauteuil compact et confortable qui réchauffe un salon.', reviews: [] },
+  { id: 48, name: 'Canapé Terracotta', shop: 'Lumina Home', price: 59900, compareAt: 69900, stock: 3, category: 'maison', image: photo('1567016432779-094069958ea5'), description: 'Un canapé trois places couleur terracotta, aux lignes rondes.', reviews: [] },
+  { id: 49, name: 'Chaise Noire Scandinave', shop: 'Lumina Home', price: 7900, stock: 20, category: 'maison', image: photo('1592078615290-033ee584e267'), description: 'Une chaise d’assise moulée sur pieds en bois clair.', reviews: [] },
+  { id: 50, name: 'Chaise Coque Blanche', shop: 'Lumina Home', price: 6900, stock: 18, category: 'maison', image: photo('1517705008128-361805f42e86'), description: 'Une chaise à coque blanche, sur pieds en bois et métal.', reviews: [] },
+  { id: 51, name: 'Oreiller Moelleux', shop: 'Lumina Home', price: 2990, stock: 35, category: 'maison', image: photo('1584100936595-c0654b55a2e2'), description: 'Un oreiller moelleux au garnissage gonflant, pour un sommeil confortable.', reviews: [] },
 ];
 
+// AVIS D'EXEMPLE : générés pour la démonstration et affichés comme tels (« Exemple »).
+// Ils ne sont jamais envoyés à Google. Remplacez-les par de vrais avis clients vérifiés.
+const AUTHORS = ['Camille', 'Hugo', 'Inès', 'Lucas', 'Sarah', 'Nathan', 'Léa', 'Yanis', 'Chloé', 'Adam', 'Manon', 'Rayan', 'Jade', 'Louis', 'Emma'];
+const COMMENTS = {
+  audio: ['Très bon son pour le prix.', 'Confortable même après plusieurs heures.', 'Bonne autonomie, je recharge rarement.', 'Les basses sont un peu fortes à mon goût.', 'Connexion Bluetooth rapide et stable.'],
+  photo: ['Rendu des photos très net.', 'Solide et bien fini.', 'Un peu lourd pour la randonnée.', 'Parfait pour débuter.', 'Livré bien protégé.'],
+  accessoires: ['Encore plus joli en vrai.', 'Finitions soignées.', 'Idéal pour offrir.', 'Un peu plus petit que je pensais.', 'Je le porte tous les jours.'],
+  vetements: ['Taille normalement, j’ai pris ma taille habituelle.', 'Tissu agréable et épais.', 'La couleur est fidèle aux photos.', 'Un peu long pour moi, mais très joli.', 'Bonne tenue après plusieurs lavages.'],
+  maison: ['Très joli dans mon salon.', 'Montage facile.', 'Bonne qualité pour le prix.', 'La couleur est un peu plus foncée qu’en photo.', 'Livraison rapide et soignée.'],
+};
+const RATINGS = [5, 4, 5, 3, 5, 4];
+
+function demoReviews(product) {
+  const pool = COMMENTS[product.category];
+  const count = 1 + (product.id % 3);
+  return Array.from({ length: count }, (_, i) => ({
+    id: `demo-${product.id}-${i}`,
+    author: AUTHORS[(product.id * 3 + i * 7) % AUTHORS.length],
+    comment: pool[(product.id + i * 2) % pool.length],
+    rating: RATINGS[(product.id + i) % RATINGS.length],
+    demo: true,
+  }));
+}
+
 // Chaque produit a une image principale ; les vêtements photographiés en série ont aussi `images`.
-export const PRODUCTS = CATALOG.map((p) => (p.images ? { ...p, image: p.images[0].src } : p));
+export const PRODUCTS = CATALOG.map((p) => ({
+  ...p,
+  ...(p.images && { image: p.images[0].src }),
+  reviews: [...p.reviews.map((r) => ({ ...r, demo: true })), ...demoReviews(p)],
+}));

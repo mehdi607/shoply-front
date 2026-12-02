@@ -102,9 +102,10 @@ function Reviews({ product }) {
       <div className="reviews">
         <div>
           {product.reviews.length === 0 && <p className="muted">Pas encore d'avis. Partagez le premier.</p>}
+          {product.reviews.some((r) => r.demo) && <p className="notice small" style={{ marginBottom: 8 }}>Les avis marqués « Exemple » illustrent la boutique de démonstration : ce ne sont pas des avis de vrais clients.</p>}
           {product.reviews.map((r) => (
             <article key={r.id} className="review">
-              <div className="row between"><strong>{r.author}</strong><span className="rating">{r.rating}/5</span></div>
+              <div className="row between"><span className="row" style={{ gap: 8 }}><strong>{r.author}</strong>{r.demo && <span className="badge">Exemple</span>}</span><span className="rating">{r.rating}/5</span></div>
               <p className="muted">{r.comment}</p>
             </article>
           ))}
