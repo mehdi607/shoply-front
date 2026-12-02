@@ -1,5 +1,6 @@
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useShopActions, useUser } from '../context/contexts';
 import Dialog from './Dialog';
 
@@ -65,6 +66,7 @@ export default function ProfileDialog({ onClose }) {
       <Dialog title="Mon compte" onClose={onClose}>
         <div className="stack">
           <div><strong>{user.name}</strong><div className="muted">{user.email}</div></div>
+          <Link className="btn btn-primary" to="/commandes" onClick={onClose}>Mes commandes</Link>
           <button type="button" className="btn btn-ghost" onClick={async () => { await logout(); onClose(); }}>Se déconnecter</button>
         </div>
       </Dialog>

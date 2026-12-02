@@ -72,19 +72,69 @@ L'équipe Shoply`;
   return { to: email, subject: 'Votre compte Shoply est créé', text, html };
 }
 
-// N'échoue jamais : un e-mail raté ne doit pas annuler l'inscription.
-export async function sendWelcomeEmail(user) {
-  const message = { from: FROM, ...welcomeEmail(user) };
+// Envoie (ou enregistre en mode test). N'échoue jamais : un e-mail raté ne doit pas annuler l'action.
+async function deliver(message, label) {
   try {
     if (transport) {
-      await transport.sendMail(message);
+      await transport.sendMail({ from: FROM, ...message });
       return;
     }
     mkdirSync(OUTBOX, { recursive: true });
-    const file = join(OUTBOX, `${new Date().toISOString().replace(/[:.]/g, '-')}-bienvenue.html`);
+    const file = join(OUTBOX, `${new Date().toISOString().replace(/[:.]/g, '-')}-${label}.html`);
     writeFileSync(file, `<!-- À : ${escape(message.to)} | Objet : ${escape(message.subject)} -->\n${message.html}`);
-    console.log(`[e-mail] Bienvenue enregistré (mode test) : ${file}`);
+    console.log(`[e-mail] ${label} enregistré (mode test) : ${file}`);
   } catch (error) {
     console.error('[e-mail] Envoi impossible :', error.message);
   }
 }
+
+export const sendWelcomeEmail = (user) => deliver(welcomeEmail(user), 'bienvenue');
+
+const euros = (cents) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(cents / 100);
+
+function orderEmail(order) {
+  const rows = order.items.map((i) =>
+    `<tr><td style="padding:10px 0;border-bottom:1px solid #eceef3">${escape(i.name)}${i.size ? ` <span style="color:#6b7080">(taille ${escape(i.size)})</span>` : ''} × ${i.quantity}</td>`
+    + `<td align="right" style="padding:10px 0;border-bottom:1px solid #eceef3;white-space:nowrap">${euros(i.price * i.quantity)}</td></tr>`).join('');
+  const line = (label, value, bold = false) =>
+    `<tr><td style="padding:6px 0;${bold ? 'font-weight:bold;font-size:16px' : 'color:#4b5060'}">${label}</td><td align="right" style="padding:6px 0;${bold ? 'font-weight:bold;font-size:16px' : ''}">${value}</td></tr>`;
+
+  const html = `<!doctype html>
+<html lang="fr"><body style="margin:0;background:#f4f4f7;font-family:Arial,Helvetica,sans-serif;color:#1f2330">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px"><tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden">
+      <tr><td style="background:#0f1117;padding:24px 32px;color:#ffffff;font-size:22px;font-weight:bold">Shoply</td></tr>
+      <tr><td style="padding:32px">
+        <h1 style="margin:0 0 8px;font-size:22px">Merci pour votre commande, ${escape(order.name)} !</h1>
+        <p style="margin:0 0 24px;color:#4b5060">Commande <strong>${escape(order.number)}</strong> du ${escape(order.date)}</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">${rows}</table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;font-size:14px">
+          ${line('Sous-total', euros(order.subtotal))}
+          ${order.discount ? line(`Remise (${escape(order.promoCode)})`, `−${euros(order.discount)}`) : ''}
+          ${line('Livraison', order.shipping ? euros(order.shipping) : 'Offerte')}
+          ${line('Total TTC', euros(order.total), true)}
+        </table>
+        <h2 style="margin:28px 0 8px;font-size:16px">Livraison à</h2>
+        <p style="margin:0;line-height:1.6;color:#4b5060">${escape(order.name)}<br>${escape(order.address)}<br>${escape(order.zip)} ${escape(order.city)}</p>
+        <p style="margin:24px 0 0;padding:12px 14px;background:#fff7e6;border-radius:8px;font-size:13px;color:#7a4b00">Boutique de démonstration : aucun paiement n'a été encaissé et aucun colis ne sera expédié.</p>
+      </td></tr>
+    </table>
+  </td></tr></table>
+</body></html>`;
+
+  const text = [
+    `Merci pour votre commande, ${order.name} !`,
+    `Commande ${order.number} du ${order.date}`,
+    '',
+    ...order.items.map((i) => `- ${i.name}${i.size ? ` (taille ${i.size})` : ''} x ${i.quantity} : ${euros(i.price * i.quantity)}`),
+    '',
+    `Total TTC : ${euros(order.total)}`,
+    `Livraison à : ${order.address}, ${order.zip} ${order.city}`,
+    '',
+    "Boutique de démonstration : aucun paiement n'a été encaissé.",
+  ].join('\n');
+
+  return { to: order.email, subject: `Confirmation de votre commande ${order.number}`, text, html };
+}
+
+export const sendOrderEmail = (order) => deliver(orderEmail(order), 'commande');

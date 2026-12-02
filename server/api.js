@@ -2,8 +2,8 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from './db.js';
 import { CATEGORIES, PRODUCTS } from '../src/data/products.js';
 import { LEGAL_PAGES } from '../src/data/legal.js';
-import { productPath } from '../src/lib/shop.js';
-import { sendWelcomeEmail } from './mailer.js';
+import { computeTotals, productPath } from '../src/lib/shop.js';
+import { sendOrderEmail, sendWelcomeEmail } from './mailer.js';
 import { DUMMY_HASH, hashPassword, verifyPassword } from './passwords.js';
 
 const COOKIE = 'shoply_session';
@@ -22,7 +22,56 @@ const q = {
   purgeSessions: db.prepare('DELETE FROM sessions WHERE expires_at <= ?'),
   listUsers: db.prepare('SELECT id, email, name, created_at FROM users ORDER BY id DESC LIMIT 1000'),
   countUsers: db.prepare('SELECT COUNT(*) AS total FROM users'),
+  insertOrder: db.prepare(`INSERT INTO orders (user_id, email, name, address, zip, city, items, subtotal, discount, shipping, total, promo_code)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, created_at`),
+  ordersByUser: db.prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 50'),
+  allOrders: db.prepare('SELECT * FROM orders ORDER BY id DESC LIMIT 500'),
+  orderStats: db.prepare('SELECT COUNT(*) AS count, COALESCE(SUM(total), 0) AS revenue FROM orders'),
 };
+
+const productsById = new Map(PRODUCTS.map((p) => [p.id, p]));
+const orderNumber = (id) => `SH-${String(id).padStart(5, '0')}`;
+const publicOrder = (o) => ({
+  id: o.id, number: orderNumber(o.id), email: o.email, name: o.name, address: o.address, zip: o.zip, city: o.city,
+  items: JSON.parse(o.items), subtotal: o.subtotal, discount: o.discount, shipping: o.shipping, total: o.total,
+  promoCode: o.promo_code, status: o.status, createdAt: o.created_at,
+});
+
+// Le serveur recalcule tout à partir du catalogue : un prix envoyé par le navigateur n'est jamais cru.
+function validateOrder(body) {
+  const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+  const c = typeof body.customer === 'object' && body.customer ? body.customer : {};
+  const customer = {
+    email: text(c.email, 254).toLowerCase(), name: text(c.name, 80), address: text(c.address, 160),
+    zip: text(c.zip, 5), city: text(c.city, 80),
+  };
+  if (!EMAIL.test(customer.email)) throw new HttpError(400, 'Adresse e-mail invalide.');
+  if (!customer.name || !customer.address || !customer.city) throw new HttpError(400, 'Nom, adresse et ville sont obligatoires.');
+  if (!/^\d{5}$/.test(customer.zip)) throw new HttpError(400, 'Le code postal doit contenir 5 chiffres.');
+
+  if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 50) throw new HttpError(400, 'Le panier est vide.');
+  const used = new Map();
+  const lines = body.items.map((item) => {
+    const product = productsById.get(Number(item?.productId));
+    const quantity = Number(item?.quantity);
+    const size = item?.size ?? null;
+    if (!product) throw new HttpError(400, 'Un produit du panier n’existe plus.');
+    if (!Number.isInteger(quantity) || quantity < 1) throw new HttpError(400, 'Quantité invalide.');
+    if (product.sizes ? !product.sizes.includes(size) : size !== null) throw new HttpError(400, `Taille invalide pour ${product.name}.`);
+    used.set(product.id, (used.get(product.id) ?? 0) + quantity);
+    if (used.get(product.id) > product.stock) throw new HttpError(409, `Stock insuffisant pour ${product.name}.`);
+    return { product, quantity, size };
+  });
+  const promoCode = typeof body.promoCode === 'string' && body.promoCode ? body.promoCode : null;
+  const totals = computeTotals(lines, promoCode);
+  const items = lines.map(({ product, quantity, size }) => ({ productId: product.id, name: product.name, size, quantity, price: product.price }));
+  return { customer, items, totals, promoCode: totals.discount ? promoCode.toUpperCase() : null };
+}
+
+function currentUser(req) {
+  const token = readCookie(req, COOKIE);
+  return token ? q.userBySession.get(sha256(token), Date.now()) : null;
+}
 
 // --- Administration ---------------------------------------------------------
 // Accès protégé par ADMIN_PASSWORD (fichier .env ou tableau de bord de l'hébergeur),
@@ -200,6 +249,33 @@ const routes = {
     const token = readCookie(req, COOKIE);
     if (token) q.deleteSession.run(sha256(token));
     send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
+  },
+
+  async 'POST /api/orders'(req, res) {
+    // Limite : une commande déclenche un e-mail, on évite qu'un robot s'en serve pour spammer.
+    const key = `order|${clientIp(req)}`;
+    if (tooManyAttempts(key)) throw new HttpError(429, 'Trop de commandes en peu de temps. Réessayez plus tard.');
+    const { customer, items, totals, promoCode } = validateOrder(await readJson(req));
+    recordFailure(key); // compte chaque commande dans la fenêtre de 15 minutes
+    const user = currentUser(req);
+    const row = q.insertOrder.get(user?.id ?? null, customer.email, customer.name, customer.address, customer.zip, customer.city,
+      JSON.stringify(items), totals.subtotal, totals.discount, totals.shipping, totals.total, promoCode);
+    const order = publicOrder({ ...row, ...customer, items: JSON.stringify(items), ...totals, promo_code: promoCode, status: 'reçue' });
+    send(res, 201, { order });
+    sendOrderEmail({ ...order, date: new Date().toLocaleDateString('fr-FR', { dateStyle: 'long' }) });
+  },
+
+  async 'GET /api/orders'(req, res) {
+    const user = currentUser(req);
+    if (!user) throw new HttpError(401, 'Connectez-vous pour voir vos commandes.');
+    send(res, 200, { orders: q.ordersByUser.all(user.id).map(publicOrder) });
+  },
+
+  async 'GET /api/admin/orders'(req, res) {
+    if (!adminPassword()) throw new HttpError(503, 'Administration désactivée : définissez ADMIN_PASSWORD (12 caractères minimum).');
+    if (!isAdmin(req)) throw new HttpError(401, 'Connexion administrateur requise.');
+    const stats = q.orderStats.get();
+    send(res, 200, { count: stats.count, revenue: stats.revenue, orders: q.allOrders.all().map(publicOrder) });
   },
 
   async 'GET /api/auth/me'(req, res) {

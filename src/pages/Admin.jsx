@@ -2,7 +2,8 @@ import { useActionState, useCallback, useEffect, useMemo, useState } from 'react
 import { RefreshCw } from 'lucide-react';
 import Seo from '../components/Seo';
 import { api } from '../lib/api';
-import { normalize } from '../lib/shop';
+import { formatPrice, normalize } from '../lib/shop';
+import OrderList from '../components/OrderList';
 
 // Les dates de SQLite sont en UTC : on les affiche à l'heure locale.
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
@@ -35,11 +36,12 @@ function LoginForm({ onSuccess }) {
 export default function Admin() {
   const [state, setState] = useState({ status: 'loading' });
   const [query, setQuery] = useState('');
+  const [tab, setTab] = useState('clients');
 
   const load = useCallback(async () => {
     try {
-      const data = await api('/admin/users');
-      setState({ status: 'ready', ...data, at: new Date() });
+      const [data, orders] = await Promise.all([api('/admin/users'), api('/admin/orders')]);
+      setState({ status: 'ready', ...data, orders, at: new Date() });
     } catch (e) {
       setState({ status: e.message.includes('requise') ? 'login' : 'error', message: e.message });
     }
@@ -74,9 +76,19 @@ export default function Admin() {
       {state.status === 'ready' && (
         <div className="stack" style={{ gap: 20 }}>
           <div className="row between" style={{ flexWrap: 'wrap' }}>
-            <div className="glass-card panel" style={{ padding: '16px 22px' }}>
-              <div className="small muted">Comptes clients</div>
-              <div className="num" style={{ fontSize: '2rem', fontWeight: 700 }}>{state.total}</div>
+            <div className="row" style={{ flexWrap: 'wrap' }}>
+              <div className="glass-card panel" style={{ padding: '16px 22px' }}>
+                <div className="small muted">Comptes clients</div>
+                <div className="num" style={{ fontSize: '2rem', fontWeight: 700 }}>{state.total}</div>
+              </div>
+              <div className="glass-card panel" style={{ padding: '16px 22px' }}>
+                <div className="small muted">Commandes</div>
+                <div className="num" style={{ fontSize: '2rem', fontWeight: 700 }}>{state.orders.count}</div>
+              </div>
+              <div className="glass-card panel" style={{ padding: '16px 22px' }}>
+                <div className="small muted">Montant total (démo)</div>
+                <div className="num" style={{ fontSize: '2rem', fontWeight: 700 }}>{formatPrice(state.orders.revenue)}</div>
+              </div>
             </div>
             <div className="row" style={{ flexWrap: 'wrap' }}>
               <input className="input" type="search" placeholder="Rechercher un e-mail ou un nom" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Rechercher un client" style={{ width: 260 }} />
@@ -85,7 +97,14 @@ export default function Admin() {
             </div>
           </div>
 
-          <div className="glass-card" style={{ overflowX: 'auto' }}>
+          <div className="chips" role="tablist" aria-label="Données">
+            <button type="button" role="tab" className="chip" aria-selected={tab === 'clients'} aria-pressed={tab === 'clients'} onClick={() => setTab('clients')}>Clients</button>
+            <button type="button" role="tab" className="chip" aria-selected={tab === 'commandes'} aria-pressed={tab === 'commandes'} onClick={() => setTab('commandes')}>Commandes</button>
+          </div>
+
+          {tab === 'commandes' && <OrderList orders={state.orders.orders} showCustomer />}
+
+          {tab === 'clients' && <div className="glass-card" style={{ overflowX: 'auto' }}>
             <table className="admin-table">
               <thead><tr><th>#</th><th>E-mail</th><th>Nom</th><th>Inscription</th></tr></thead>
               <tbody>
@@ -95,7 +114,7 @@ export default function Admin() {
                 {users.length === 0 && <tr><td colSpan={4} className="muted">{state.total ? 'Aucun résultat.' : 'Aucun compte pour le moment.'}</td></tr>}
               </tbody>
             </table>
-          </div>
+          </div>}
           <p className="small muted">Mis à jour à {state.at.toLocaleTimeString('fr-FR')}. Les mots de passe ne sont jamais affichés : ils sont stockés sous forme d'empreinte.</p>
         </div>
       )}

@@ -27,4 +27,23 @@ db.exec(`
     expires_at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+
+  CREATE TABLE IF NOT EXISTS orders (
+    id         INTEGER PRIMARY KEY,
+    user_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    email      TEXT NOT NULL,
+    name       TEXT NOT NULL,
+    address    TEXT NOT NULL,
+    zip        TEXT NOT NULL,
+    city       TEXT NOT NULL,
+    items      TEXT NOT NULL,              -- JSON : produits, tailles, quantités, prix au moment de la commande
+    subtotal   INTEGER NOT NULL,           -- montants en centimes
+    discount   INTEGER NOT NULL DEFAULT 0,
+    shipping   INTEGER NOT NULL,
+    total      INTEGER NOT NULL,
+    promo_code TEXT,
+    status     TEXT NOT NULL DEFAULT 'reçue',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id);
 `);

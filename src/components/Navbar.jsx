@@ -7,6 +7,7 @@ import { FREE_SHIPPING_FROM, formatPrice } from '../lib/shop';
 import Dialog from './Dialog';
 import ProfileDialog from './ProfileDialog';
 import SearchDialog from './SearchDialog';
+import ThemeToggle from './ThemeToggle';
 
 // Isolé : seul ce bouton se re-rend quand le panier change.
 function CartButton() {
@@ -66,6 +67,7 @@ export default function Navbar() {
           <button type="button" className="search-trigger" aria-label="Rechercher un produit" aria-keyshortcuts="Meta+K Control+K /" onClick={() => setOpen('search')}>
             <Search size={19} aria-hidden="true" /><span>Rechercher</span><kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
           </button>
+          <ThemeToggle className="icon-btn desktop-only" />
           <button type="button" className="icon-btn" style={{ width: 'auto', minWidth: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }} aria-label={user ? `Compte de ${user.name}` : 'Se connecter ou créer un compte'} onClick={() => setOpen('profile')}>
             <User size={21} aria-hidden="true" />
             {user && <span className="small desktop-only user-name">{user.name}</span>}
@@ -84,6 +86,7 @@ export default function Navbar() {
             {CATEGORIES.map((c) => <Link key={c.slug} to={`/categorie/${c.slug}`} onClick={close}>{c.label}</Link>)}
             <Link to="/favoris" onClick={close}>Mes favoris</Link>
             <Link to="/panier" onClick={close}>Panier</Link>
+            <ThemeToggle className="" withLabel />
             <button type="button" onClick={() => setOpen('profile')}>{user ? 'Mon compte' : 'Se connecter'}</button>
           </nav>
         </Dialog>

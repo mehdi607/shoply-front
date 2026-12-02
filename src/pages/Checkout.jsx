@@ -3,18 +3,21 @@ import { Link, Navigate } from 'react-router-dom';
 import OrderSummary from '../components/OrderSummary';
 import Seo from '../components/Seo';
 import { useCart, useShopActions, useUser } from '../context/contexts';
+import { api } from '../lib/api';
 import { formatPrice } from '../lib/shop';
 
 const STEPS = ['Coordonnées', 'Livraison', 'Vérification'];
 
 export default function Checkout() {
-  const { lines, total } = useCart();
+  const { lines, promoCode } = useCart();
   const { clearCart } = useShopActions();
   const user = useUser();
   const heading = useRef(null);
   const lastStep = useRef(0);
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState(null);
   const [form, setForm] = useState({ email: user?.email ?? '', name: user?.name ?? '', address: '', zip: '', city: '' });
 
   useEffect(() => {
@@ -30,9 +33,14 @@ export default function Checkout() {
     return (
       <div className="empty">
         {seo}
-        <h1 ref={heading} tabIndex={-1}>Parcours terminé</h1>
-        <p className="muted">Commande de démonstration de {formatPrice(done.total)}. Aucun paiement n'a été effectué.</p>
-        <Link className="btn btn-primary" to="/" viewTransition>Retour au catalogue</Link>
+        <h1 ref={heading} tabIndex={-1}>Merci pour votre commande !</h1>
+        <p>Commande <strong>{done.number}</strong> enregistrée, pour un total de <strong>{formatPrice(done.total)}</strong>.</p>
+        <p className="muted">Un e-mail de confirmation a été envoyé à {done.email}.</p>
+        <p className="notice">Boutique de démonstration : aucun paiement n'a été encaissé.</p>
+        <div className="row" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
+          {user && <Link className="btn btn-ghost" to="/commandes">Mes commandes</Link>}
+          <Link className="btn btn-primary" to="/" viewTransition>Retour au catalogue</Link>
+        </div>
       </div>
     );
   }
@@ -45,12 +53,25 @@ export default function Checkout() {
     </label>
   );
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (step < 2) return setStep(step + 1);
-    // À remplacer : POST /api/checkout, recalcul serveur, puis redirection vers Stripe Checkout.
-    setDone({ total });
-    clearCart();
+    // Le serveur recalcule les prix et enregistre la commande. Paiement réel : à brancher (Stripe).
+    setSending(true);
+    setError(null);
+    try {
+      const { order } = await api('/orders', {
+        customer: form,
+        promoCode,
+        items: lines.map((l) => ({ productId: l.productId, size: l.size, quantity: l.quantity })),
+      });
+      setDone(order);
+      clearCart();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -84,7 +105,8 @@ export default function Checkout() {
                 {lines.map((l) => (
                   <div key={l.key} className="summary-line small"><span>{l.quantity} × {l.product.name}{l.size ? ` (${l.size})` : ''}</span><span className="price">{formatPrice(l.product.price * l.quantity)}</span></div>
                 ))}
-                <p className="notice">Mode démonstration : le paiement n'est pas encore branché.</p>
+                <p className="notice">Mode démonstration : la commande est enregistrée et confirmée par e-mail, mais aucun paiement n'est demandé.</p>
+                {error && <p className="error" role="alert">{error}</p>}
               </div>
             )}
           </div>
@@ -92,7 +114,7 @@ export default function Checkout() {
             {step > 0
               ? <button type="button" className="btn btn-ghost" onClick={() => setStep(step - 1)}>Retour</button>
               : <Link className="btn btn-ghost" to="/panier">Panier</Link>}
-            <button className="btn btn-primary">{step < 2 ? 'Continuer' : 'Terminer la démonstration'}</button>
+            <button className="btn btn-primary" disabled={sending}>{step < 2 ? 'Continuer' : sending ? 'Envoi…' : 'Valider la commande'}</button>
           </div>
         </form>
         <OrderSummary />

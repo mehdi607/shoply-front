@@ -5,7 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0f1117" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
+    <!-- Thème choisi par le visiteur, appliqué avant l'affichage (pas de flash de couleur). -->
+    <script>
+      try {
+        const t = JSON.parse(localStorage.getItem('shoply:v2:theme'));
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.dataset.theme = t;
+          if (t === 'light') document.querySelector('meta[name="theme-color"]').content = '#f5f6fa';
+        }
+      } catch {}
+    </script>
     <link rel="preconnect" href="https://images.unsplash.com" />
     <!-- Accueil uniquement : l'image principale commence à se télécharger sans attendre le JavaScript.
          Doit correspondre à la photo du produit 1 (src/data/products.js) et aux tailles de ProductImage.jsx. -->

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
+import Assistant from './Assistant';
 import CartDrawer from './CartDrawer';
 import Footer from './Footer';
 import Toaster from './Toaster';
@@ -25,6 +26,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <Footer />
+      <Assistant />
       <CartDrawer />
       <Toaster />
       {/* Haut de page à la navigation, position restaurée au retour arrière. */}
