@@ -1,5 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from './db.js';
+import { CATEGORIES, PRODUCTS } from '../src/data/products.js';
+import { LEGAL_PAGES } from '../src/data/legal.js';
+import { productPath } from '../src/lib/shop.js';
 import { sendWelcomeEmail } from './mailer.js';
 import { DUMMY_HASH, hashPassword, verifyPassword } from './passwords.js';
 
@@ -206,9 +209,30 @@ const routes = {
   },
 };
 
+// --- Référencement : robots.txt et sitemap.xml générés avec l'adresse réelle du site.
+function siteOrigin(req) {
+  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, '');
+  const proto = process.env.TRUST_PROXY === '1' ? String(req.headers['x-forwarded-proto'] ?? 'https').split(',')[0] : 'http';
+  return `${proto}://${req.headers.host}`;
+}
+
+function sendSeoFile(req, res, path) {
+  const origin = siteOrigin(req);
+  if (path === '/robots.txt') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end(`User-agent: *\nDisallow: /admin\nDisallow: /panier\nDisallow: /commande\nDisallow: /favoris\nDisallow: /api/\n\nSitemap: ${origin}/sitemap.xml\n`);
+    return;
+  }
+  const paths = ['/', ...CATEGORIES.map((c) => `/categorie/${c.slug}`), ...PRODUCTS.map(productPath), ...LEGAL_PAGES.map((p) => `/infos/${p.slug}`)];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${origin}${p}</loc></url>`).join('\n')}\n</urlset>\n`;
+  res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+  res.end(xml);
+}
+
 // Middleware compatible Node http et Vite (dev et preview).
 export async function apiHandler(req, res, next) {
   const path = (req.url ?? '').split('?')[0];
+  if (req.method === 'GET' && (path === '/robots.txt' || path === '/sitemap.xml')) return sendSeoFile(req, res, path);
   if (!path.startsWith('/api/')) return next?.();
   const route = routes[`${req.method} ${path}`];
   try {

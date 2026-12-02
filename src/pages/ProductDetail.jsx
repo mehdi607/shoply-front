@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, RotateCcw, Truck } from 'lucide-react';
+import { CalendarClock, ChevronLeft, ChevronRight, RotateCcw, Truck } from 'lucide-react';
 import { Badges, Price, Rating, SizePicker } from '../components/Product.parts';
 import ProductCard from '../components/ProductCard';
 import ProductImage from '../components/ProductImage';
@@ -9,7 +9,9 @@ import { useAddToCart } from '../components/useAddToCart';
 import { useCatalog, useShopActions, useUser } from '../context/contexts';
 import { CATEGORIES } from '../data/products';
 import { flyToCart } from '../lib/flyToCart';
-import { averageRating, formatPrice, FREE_SHIPPING_FROM, galleryViews, imageUrl, LOW_STOCK, productPath } from '../lib/shop';
+import { averageRating, deliveryWindow, formatPrice, FREE_SHIPPING_FROM, galleryViews, imageUrl, LOW_STOCK, productPath, sizeGuide } from '../lib/shop';
+import { recentProductIds, rememberProduct } from '../lib/recent';
+import FavoriteButton from '../components/FavoriteButton';
 import NotFound from './NotFound';
 
 // Carrousel : glisser au doigt sur mobile, miniatures et flèches sur ordinateur.
@@ -140,6 +142,13 @@ function ProductView({ product }) {
       || Math.abs(a.price - product.price) - Math.abs(b.price - product.price))
     .slice(0, 4);
 
+  // Vus récemment : lus avant d'enregistrer le produit courant.
+  const [recent] = useState(() =>
+    recentProductIds().filter((id) => id !== product.id).map((id) => products.find((p) => p.id === id)).filter(Boolean).slice(0, 4));
+  useEffect(() => rememberProduct(product.id), [product.id]);
+  const guide = sizeGuide(product);
+  const [deliveryFrom, deliveryTo] = deliveryWindow();
+
   // La barre mobile n'apparaît que lorsque le bouton principal sort de l'écran.
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => setShowSticky(!entry.isIntersecting));
@@ -196,11 +205,23 @@ function ProductView({ product }) {
           <Price product={product} className="buy-price" />
           <p className="muted">{product.description}</p>
           <SizePicker product={product} value={size} onChange={setSize} error={sizeError} name={name} />
+          {guide && (
+            <details className="size-guide">
+              <summary>Guide des tailles</summary>
+              <table>
+                <thead><tr><th>Taille</th><th>{guide.label}</th></tr></thead>
+                <tbody>{Object.entries(guide.rows).map(([s, v]) => <tr key={s}><td>{s}</td><td className="num">{v}</td></tr>)}</tbody>
+              </table>
+              <p className="small muted">Entre deux tailles, prenez la plus grande.</p>
+            </details>
+          )}
           {product.stock > 0 && product.stock <= LOW_STOCK && <p className="small" style={{ color: 'var(--warning)' }}>Plus que {product.stock} en stock</p>}
           <button ref={buyButton} type="button" className="btn btn-primary btn-block" disabled={soldOut} onClick={buy}>
             {soldOut ? 'Épuisé' : 'Ajouter au panier'}
           </button>
+          <FavoriteButton product={product} className="btn btn-ghost btn-block fav-wide" withLabel />
           <ul className="perks">
+            {!soldOut && <li><CalendarClock size={18} aria-hidden="true" />Livraison estimée entre le {deliveryFrom} et le {deliveryTo}</li>}
             <li><Truck size={18} aria-hidden="true" />Livraison offerte dès {formatPrice(FREE_SHIPPING_FROM)}</li>
             <li><RotateCcw size={18} aria-hidden="true" />Rétractation sous 14 jours</li>
           </ul>
@@ -213,6 +234,13 @@ function ProductView({ product }) {
         <h2>Produits similaires</h2>
         <div className="products-grid">{similar.map((p) => <ProductCard key={p.id} product={p} />)}</div>
       </section>
+
+      {recent.length > 0 && (
+        <section className="section">
+          <h2>Vus récemment</h2>
+          <div className="products-grid">{recent.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+        </section>
+      )}
 
       <div className="sticky-buy" data-visible={showSticky}>
         <Price product={product} />

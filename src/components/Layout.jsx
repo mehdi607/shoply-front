@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
+import CartDrawer from './CartDrawer';
+import Footer from './Footer';
 import Toaster from './Toaster';
 
 export default function Layout() {
@@ -22,7 +24,8 @@ export default function Layout() {
       <main id="contenu" ref={main} tabIndex={-1} className="container page">
         <Outlet />
       </main>
-      <footer className="footer"><div className="container">Shoply, boutique en ligne.</div></footer>
+      <Footer />
+      <CartDrawer />
       <Toaster />
       {/* Haut de page à la navigation, position restaurée au retour arrière. */}
       <ScrollRestoration />

@@ -19,6 +19,8 @@ const router = createBrowserRouter([
       { path: 'produit/:handle', lazy: page(() => import('./pages/ProductDetail')) },
       { path: 'panier', lazy: page(() => import('./pages/Cart')) },
       { path: 'commande', lazy: page(() => import('./pages/Checkout')) },
+      { path: 'infos/:slug', lazy: page(() => import('./pages/Info')) },
+      { path: 'favoris', lazy: page(() => import('./pages/Favorites')) },
       { path: 'admin', lazy: page(() => import('./pages/Admin')) },
       { path: '*', element: <NotFound /> },
     ],

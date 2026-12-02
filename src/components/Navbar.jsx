@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, Search, ShoppingBag, User } from 'lucide-react';
-import { useCart, useUser } from '../context/contexts';
+import { Heart, Menu, Search, ShoppingBag, User } from 'lucide-react';
+import { useCart, useFavorites, useShopActions, useUser } from '../context/contexts';
 import { CATEGORIES } from '../data/products';
 import { FREE_SHIPPING_FROM, formatPrice } from '../lib/shop';
 import Dialog from './Dialog';
@@ -11,10 +11,21 @@ import SearchDialog from './SearchDialog';
 // Isolé : seul ce bouton se re-rend quand le panier change.
 function CartButton() {
   const { count } = useCart();
+  const { openCart } = useShopActions();
   return (
-    <Link to="/panier" className="icon-btn" data-cart-target aria-label={`Panier, ${count} article${count > 1 ? 's' : ''}`} viewTransition>
+    <button type="button" className="icon-btn" data-cart-target aria-haspopup="dialog" aria-label={`Ouvrir le panier, ${count} article${count > 1 ? 's' : ''}`} onClick={openCart}>
       <ShoppingBag size={21} aria-hidden="true" />
       {count > 0 && <span key={count} className="cart-count num" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
+    </button>
+  );
+}
+
+function FavoritesLink() {
+  const favorites = useFavorites();
+  return (
+    <Link to="/favoris" className="icon-btn" aria-label={`Favoris, ${favorites.size} produit${favorites.size > 1 ? 's' : ''}`} viewTransition>
+      <Heart size={20} aria-hidden="true" />
+      {favorites.size > 0 && <span className="cart-count num" aria-hidden="true">{favorites.size}</span>}
     </Link>
   );
 }
@@ -59,6 +70,7 @@ export default function Navbar() {
             <User size={21} aria-hidden="true" />
             {user && <span className="small desktop-only user-name">{user.name}</span>}
           </button>
+          <FavoritesLink />
           <CartButton />
         </div>
       </header>
@@ -70,6 +82,7 @@ export default function Navbar() {
           <nav className="drawer-links" aria-label="Menu principal">
             <Link to="/" onClick={close}>Tout le catalogue</Link>
             {CATEGORIES.map((c) => <Link key={c.slug} to={`/categorie/${c.slug}`} onClick={close}>{c.label}</Link>)}
+            <Link to="/favoris" onClick={close}>Mes favoris</Link>
             <Link to="/panier" onClick={close}>Panier</Link>
             <button type="button" onClick={() => setOpen('profile')}>{user ? 'Mon compte' : 'Se connecter'}</button>
           </nav>

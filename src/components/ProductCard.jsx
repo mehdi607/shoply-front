@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Eye } from 'lucide-react';
 import { flyToCart } from '../lib/flyToCart';
 import { productPath } from '../lib/shop';
+import FavoriteButton from './FavoriteButton';
 import { Badges, Price, Rating, SizePicker } from './Product.parts';
 import ProductImage from './ProductImage';
 import QuickView from './QuickView';
@@ -24,6 +25,7 @@ function ProductCard({ product }) {
         {second && hovered && <ProductImage className="card-alt" src={second.src} sizes="280px" />}
       </div>
       <Badges product={product} />
+      <FavoriteButton product={product} />
       <button type="button" className="icon-btn quick-btn" aria-label={`Aperçu rapide : ${product.name}`} onClick={() => setQuickView(true)}>
         <Eye size={18} aria-hidden="true" />
       </button>

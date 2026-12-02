@@ -3,7 +3,7 @@ import { PRODUCTS } from '../data/products';
 import { api } from '../lib/api';
 import { computeTotals, lineKey } from '../lib/shop';
 import { load, save, storageKey } from '../lib/storage';
-import { ActionsContext, CartContext, CatalogContext, ToastContext, UserContext } from './contexts';
+import { ActionsContext, CartContext, CartDrawerContext, CatalogContext, FavoritesContext, ToastContext, UserContext } from './contexts';
 
 const EMPTY_CART = { items: [], promoCode: null };
 const byId = new Map(PRODUCTS.map((p) => [p.id, p]));
@@ -73,6 +73,8 @@ export function ShopProvider({ children }) {
   const [user, setUser] = useState(null);
   const [localReviews, setLocalReviews] = useState(() => load('reviews', {}, isObject));
   const [toasts, setToasts] = useState([]);
+  const [favorites, setFavorites] = useState(() => load('favorites', [], Array.isArray).filter((id) => byId.has(id)));
+  const [cartOpen, setCartOpen] = useState(false);
   const cartRef = useRef(cart);
 
   useLayoutEffect(() => {
@@ -85,12 +87,14 @@ export function ShopProvider({ children }) {
     try { localStorage.removeItem(storageKey('user')); } catch { /* ancien profil local, plus utilisé */ }
   }, []);
   useEffect(() => save('reviews', localReviews), [localReviews]);
+  useEffect(() => save('favorites', favorites), [favorites]);
 
   // Synchronisation entre onglets.
   useEffect(() => {
     const onStorage = (e) => {
       if (e.key === storageKey('cart')) dispatch({ type: 'replace', cart: load('cart', EMPTY_CART, isCart) });
       if (e.key === storageKey('reviews')) setLocalReviews(load('reviews', {}, isObject));
+      if (e.key === storageKey('favorites')) setFavorites(load('favorites', [], Array.isArray).filter((id) => byId.has(id)));
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -111,12 +115,10 @@ export function ShopProvider({ children }) {
           return false;
         }
         dispatch({ type: 'add', productId: product.id, size, quantity });
-        notify({
-          tone: 'success',
-          title: free < quantity ? `Ajouté : ${free} (stock restant)` : 'Ajouté au panier',
-          message: size ? `${product.name}, taille ${size}` : product.name,
-          link: { to: '/panier', label: 'Voir le panier' },
-        });
+        if (free < quantity) notify({ tone: 'info', title: `Ajouté : ${free} (stock restant)`, message: product.name });
+        // Le tiroir s'ouvre après l'animation de l'article qui vole vers le panier.
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(() => setCartOpen(true), reduced ? 0 : 600);
         return true;
       },
       setQuantity: (key, quantity) => dispatch({ type: 'setQuantity', key, quantity }),
@@ -131,6 +133,10 @@ export function ShopProvider({ children }) {
           undo: () => dispatch({ type: 'add', ...line }),
         });
       },
+      openCart: () => setCartOpen(true),
+      closeCart: () => setCartOpen(false),
+      toggleFavorite: (productId) =>
+        setFavorites((list) => (list.includes(productId) ? list.filter((id) => id !== productId) : [productId, ...list])),
       applyPromo: (code) => dispatch({ type: 'promo', code }),
       clearCart: () => dispatch({ type: 'clear' }),
       // Comptes clients : voir server/api.js.
@@ -176,13 +182,19 @@ export function ShopProvider({ children }) {
   }, [cart]);
 
   const userValue = useMemo(() => ({ user }), [user]);
+  const favoritesValue = useMemo(() => new Set(favorites), [favorites]);
+  const drawerValue = useMemo(() => ({ open: cartOpen }), [cartOpen]);
 
   return (
     <ActionsContext value={actions}>
       <CatalogContext value={products}>
         <UserContext value={userValue}>
           <CartContext value={cartValue}>
-            <ToastContext value={toasts}>{children}</ToastContext>
+            <FavoritesContext value={favoritesValue}>
+              <CartDrawerContext value={drawerValue}>
+                <ToastContext value={toasts}>{children}</ToastContext>
+              </CartDrawerContext>
+            </FavoritesContext>
           </CartContext>
         </UserContext>
       </CatalogContext>

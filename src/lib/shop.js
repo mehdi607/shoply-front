@@ -39,6 +39,28 @@ export function galleryViews(product) {
   ];
 }
 
+// Mesures indicatives (données de démonstration, à adapter à vos produits).
+const SIZE_GUIDES = {
+  S: { label: 'Tour de poitrine (cm)', rows: { S: '88 – 96', M: '96 – 104', L: '104 – 112', XL: '112 – 120' } },
+  38: { label: 'Tour de taille (cm)', rows: { 38: '72 – 76', 40: '76 – 80', 42: '80 – 84', 44: '84 – 88' } },
+  40: { label: 'Longueur du pied (cm)', rows: { 40: '25,0', 41: '25,7', 42: '26,3', 43: '27,0', 44: '27,7' } },
+};
+export const sizeGuide = (product) => (product.sizes ? SIZE_GUIDES[product.sizes[0]] ?? null : null);
+
+// Délai de livraison : 2 à 4 jours ouvrés après la commande (à adapter à votre transporteur).
+export function deliveryWindow(from = new Date()) {
+  const addWorkingDays = (date, days) => {
+    const d = new Date(date);
+    while (days > 0) {
+      d.setDate(d.getDate() + 1);
+      if (d.getDay() !== 0 && d.getDay() !== 6) days -= 1;
+    }
+    return d;
+  };
+  const fmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+  return [fmt.format(addWorkingDays(from, 2)), fmt.format(addWorkingDays(from, 4))];
+}
+
 export const lineKey = (productId, size) => `${productId}:${size ?? ''}`;
 
 export function searchProducts(products, query) {
